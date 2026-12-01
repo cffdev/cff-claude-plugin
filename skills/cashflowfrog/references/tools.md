@@ -221,6 +221,7 @@ Full control. Required fields: `account`, `date`, `recurrenceType`, `amount`, an
 
 ### `updateProjection(projectionId, projection)`
 Replaces all fields. Call `getProjection` first, modify, then send full object. Must preserve CUSTOMER or VENDOR dimension. Changes apply to all future occurrences.
+- **Date rule (one-time projections only):** if you *change* `date` on a `recurrenceType: NONE` projection, the new date must be tomorrow or later (today or later when `projections.includeTodayInForecast` is true). An unchanged `date` always passes, and recurring projections and `endDate` are not checked. "Today" is the server's date, which can already be the next day while it is still evening for the user. On "outside the forecast window", pick a later date or enable the setting via `updateCompanySettings`.
 
 ### `bulkCreateProjections(companyId, scenarioId, projections)`
 Create up to 500 projections. Follows a 6-step workflow — see `workflows.md`. Invalid items returned in `errors[]`. `companyId`/`scenarioId` from individual items are ignored; use top-level params.

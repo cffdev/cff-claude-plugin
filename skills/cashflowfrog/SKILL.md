@@ -122,7 +122,7 @@ If the user has multiple companies, ask which one before proceeding. Never assum
 
 **Editing projections:**
 - `listProjections` — filter by date range, direction, category, or search term.
-- `updateProjection` — replaces all fields; get current state with `getProjection` first, modify, then call.
+- `updateProjection` — replaces all fields; get current state with `getProjection` first, modify, then call. Moving a one-time projection's `date` to today (or earlier) is rejected unless `projections.includeTodayInForecast` is true. An unchanged date is always fine. The server's "today" can be a day ahead of the user's in the evening.
 - `deleteProjection` — **irreversible** and removes all future occurrences. Do NOT use on `recurringTemplate: true` projections — those are managed in the accounting software.
 - To stop a recurring projection from a future date without deleting history: `updateProjection` with `endDate` set to today.
 
