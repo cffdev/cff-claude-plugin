@@ -45,6 +45,7 @@ Scans forecast and returns all contiguous date ranges where projected balance dr
 
 ### `getCashFlowForecast(companyId, scenarioId, startDate, endDate, grouping, dimensionFilters?)`
 Primary forecast tool. Combines actual bank balances with all AR/AP/projections. Returns: opening/closing balance for full period, total inflows/outflows, per-period breakdown with balance and cash movements.
+- `startDate` / `endDate`: Required — two separate ISO dates (YYYY-MM-DD), endDate on or after startDate. No defaults; missing or invalid values return a validation error.
 - `grouping`: DAILY | WEEKLY | MONTHLY | QUARTERLY (Required — always provide; default to MONTHLY if user doesn't specify)
 - `dimensionFilters`: list of `{dimensionType, value}` to scope to a specific customer/vendor/project
 
