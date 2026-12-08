@@ -82,8 +82,8 @@ Present a summary to the user:
 
 Use when `exportCustomReport` returns a size error or when the data needs AI transformation before export.
 
-1. `listCustomReports()` → get `reportId` and the report's `processingPrompt`
-2. `prepareCustomReportExport(reportId, startDate, endDate)` → returns:
+1. `listCustomReports(companyId)` → get `reportId` and the report's `processingPrompt`
+2. `prepareCustomReportExport(companyId, reportId, startDate, endDate)` → returns:
    - `data`: raw cash flow data
    - `processingPrompt`: instructions for how to transform the data
    - `exportToken`: must be used within 15 minutes
@@ -100,8 +100,8 @@ Use when `exportCustomReport` returns a size error or when the data needs AI tra
 1. `getReportBuilderStep(step: 1)` → follow the instructions to gather requirements
    - If user has an Excel template, capture the `pendingTemplateAttachmentId` from the upload
 2. `getReportBuilderStep(step: 2)` → follow the instructions to draft the report definition
-3. `saveCustomReport(name, description, processingPrompt, groupBy, scenarioMode, outputFormat, ...)` → save the definition
-4. If `pendingTemplateAttachmentId` was present: immediately call `uploadReportTemplate(reportId, attachmentId)`
+3. `saveCustomReport(companyId, name, description, processingPrompt, groupBy, scenarioMode, outputFormat, ...)` → save the definition
+4. If `pendingTemplateAttachmentId` was present: immediately call `uploadReportTemplate(companyId, reportId, attachmentId)`
 5. Confirm the report is saved; offer to export it now
 
 ---

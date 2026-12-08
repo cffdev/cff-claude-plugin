@@ -150,8 +150,8 @@ When the user asks for a PDF, chart, graph, or visual summary → call `generate
 Standard pages: COVER, OVERVIEW, CATEGORY_BREAKDOWN, CASH_BALANCE, CASH_IN_BREAKDOWN, CASH_OUT_BREAKDOWN, CUSTOMER_INSIGHTS, NOTES. Pass `pages` to configure specific sections.
 
 **Custom reports (Excel / CSV exports):**
-- `listCustomReports` — discover saved report definitions.
-- `exportCustomReport(reportId, startDate, endDate)` — export a saved report; returns 15-minute download link. Use for standard-sized exports.
+- `listCustomReports(companyId)` — discover saved report definitions. All custom-report tools require `companyId` (reports belong to one company).
+- `exportCustomReport(companyId, reportId, startDate, endDate)` — export a saved report; returns 15-minute download link. Use for standard-sized exports.
 - Two-stage flow for large exports → `prepareCustomReportExport` → transform data per `processingPrompt` → `finalizeCustomReportExport`. Export token expires in 15 minutes.
 - `getReportBuilderStep(step: 1)` — begin the intake flow to build and save a new custom report definition.
 

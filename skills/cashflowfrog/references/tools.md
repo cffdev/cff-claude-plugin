@@ -288,13 +288,15 @@ Generates a PDF report with bar and line charts. **The only tool that produces c
 - `dimensionFilters`: optional scoping
 - `xeroTrackingCategoryId`: required when `topLevelGroupBy: XERO_TRACKING_CATEGORY`
 
-### `listCustomReports()`
-List all saved custom AI report definitions. Use to discover available reports before exporting.
+### `listCustomReports(companyId)`
+List all saved custom AI report definitions for the company. Use to discover available reports before exporting.
 
-### `exportCustomReport(reportId, startDate, endDate)`
+**`companyId` is required on every custom-report tool** (no default-company fallback). Reports belong to one company, so a report id used under the wrong company comes back as "Report not found". `finalizeCustomReportExport` is the exception: it reads the company from the export token.
+
+### `exportCustomReport(companyId, reportId, startDate, endDate)`
 Export a saved custom report with live data. Returns 15-minute presigned download link. If result is too large, suggest a shorter date range or the two-stage flow.
 
-### `prepareCustomReportExport(reportId, startDate, endDate)`
+### `prepareCustomReportExport(companyId, reportId, startDate, endDate)`
 Stage 1 of two-stage export. Fetches cash flow data and returns it with `processingPrompt` and a signed `exportToken`. Claude transforms the data per `processingPrompt`, then passes to `finalizeCustomReportExport`. Token expires in 15 minutes.
 
 ### `finalizeCustomReportExport(exportToken, headers, rows)`
@@ -302,7 +304,7 @@ Stage 2 of two-stage export. Takes Claude's transformed data, builds XLSX/CSV, u
 - `headers`: list of column name strings
 - `rows`: list of lists; use JSON numbers for numeric cells
 
-### `saveCustomReport(name, description, processingPrompt, groupBy, scenarioMode, outputFormat, ...options)`
+### `saveCustomReport(companyId, name, description, processingPrompt, groupBy, scenarioMode, outputFormat, ...options)`
 Save a new custom AI report definition.
 - `groupBy`: MONTH | QUARTER | WEEK
 - `scenarioMode`: FIXED | USER_SELECTED | COMPARISON
@@ -310,10 +312,10 @@ Save a new custom AI report definition.
 - `aggregationDimensions`: PERIOD | PROJECT | DEPARTMENT | LOCATION | CLASS | CATEGORY | COUNTERPARTY | TYPE
 - Schema A: raw transactions (`aggregationDimensions` empty); Schema B: pre-aggregated (`aggregationDimensions` non-empty)
 
-### `updateCustomReport(reportId, ...same fields as saveCustomReport)`
+### `updateCustomReport(companyId, reportId, ...same fields as saveCustomReport)`
 Full replacement — include all fields.
 
-### `uploadReportTemplate(reportId, attachmentId)`
+### `uploadReportTemplate(companyId, reportId, attachmentId)`
 Links an Excel template file to a saved report. Call immediately after `saveCustomReport` when `pageContext` contains `pendingTemplateAttachmentId`.
 
 ### `getReportBuilderStep(step)`
