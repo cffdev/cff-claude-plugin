@@ -232,6 +232,119 @@ Create up to 500 projections. Follows a 6-step workflow — see `workflows.md`. 
 
 ---
 
+## Debt (Loans & Lines of Credit)
+
+All debt tools take an optional `companyId` (default company when omitted). Tools that change something return `{message, forecastChanged, scenarioId, scenarioName, appLink, data}` — relay `message`, and say so when `forecastChanged` is true. Rates are yearly fractions (0.071 = 7.1%). Facility types: TERM_LOAN | EQUIPMENT_NOTE | MORTGAGE | FINANCE_LEASE | SHAREHOLDER_LOAN | LINE_OF_CREDIT.
+
+### Read
+
+#### `getDebtSummary(companyId?)`
+Total debt, undrawn credit, debt service (principal/interest) in 90 days and 12 months, weighted rate, next maturity, debt service by month, balance trend, detection status. Real facilities only.
+
+#### `listDebtFacilities(companyId?, scenarioId?, state?, facilityType?, includeDeleted?)`
+Facilities with balance, rate, next payment, maturity, state (NEEDS_TERMS | READING | READY_TO_CONFIRM | ACTIVE | NEEDS_ATTENTION | PAID_OFF) and forecast flags. What-if facilities appear only when `scenarioId` is given.
+
+#### `getDebtFacility(companyId?, facilityId, scenarioId?)`
+One facility: linked accounts and roles, balances, limit, rate, origin (DETECTED | MANUAL | WHAT_IF), active terms version, categories.
+
+#### `getDebtSchedule(companyId?, facilityId, from?, to?, scenarioId?, applyScenario?)`
+Schedule lines: due date, payment, principal, interest, escrow, fees, closing balance, status (UPCOMING | DUE | MADE | NOT_RECORDED). `applyScenario=true` applies the scenario's one-payment overrides.
+
+#### `getDebtPaymentHistory(companyId?, facilityId, includeLedgerActivity?)`
+Events PAYMENT_DETECTED, EXTRA_PAYMENT, DRAW, REPAYMENT (newest first), plus ledger `activity`, `monthEnds` and `historyPending`.
+
+#### `listDebtFlags(companyId?, facilityId?)`
+Open flags (PAYMENT_NOT_RECORDED, BALANCE_MISMATCH, RATE_STALE, MATURITY_WITHIN_12M, PAID_OFF_SUGGESTED, UNDRAWN_BELOW, SYNC_STALE) with severity and suggested action.
+
+#### `listDebtSuggestions(companyId?, status?)`
+Ledger accounts detection thinks are debt ("found accounts"). Same `groupKey` = parts of one loan. `status`: OPEN (default) | SNOOZED | CONFIRMED | NOT_DEBT.
+
+#### `listDebtTermsVersions(companyId?, facilityId)`
+Terms versions, newest first (DRAFT | CONFIRMED | SUPERSEDED), with change kind, effective date, source and the terms.
+
+### Detection
+
+#### `confirmDebtSuggestion(companyId?, suggestionId)` / `confirmDebtSuggestionGroup(companyId?, groupKey, name?, facilityType?)`
+Create a facility (NEEDS_TERMS) with the account(s) linked. No forecast change until terms are confirmed.
+
+#### `rejectDebtSuggestion(companyId?, suggestionId)` / `snoozeDebtSuggestion(companyId?, suggestionId)`
+Not debt / ask again after the company's snooze days.
+
+### Setup
+
+#### `createDebtFacility(companyId?, name, facilityType, lenderName?, currencyCode?, scenarioId?, accounts?, principalCategoryId?, interestCategoryId?, feesCategoryId?)`
+Create a facility by hand. `accounts`: `[{accountApiId, role}]`, role PRINCIPAL_CURRENT | PRINCIPAL_LONG_TERM | ACCRUED_INTEREST | CONTRA | OTHER. With a non-base `scenarioId` it is a **what-if** loan in that scenario only.
+
+#### `draftDebtTerms(companyId?, facilityId, versionId?, terms, effectiveDate?)`
+No `versionId`: create the INITIAL draft. With `versionId`: replace that draft's terms **whole** (omitted fields are cleared). `terms` fields: currencyCode, originalAmount, startDate, firstPaymentDate, maturityDate, paymentsLeft, paymentFrequency (WEEKLY | BIWEEKLY | MONTHLY | QUARTERLY | YEARLY), rateType (FIXED | VARIABLE), interestRate, referenceRateName/Value/AsOf, margin, rateFloor, rateCap, rateResetFrequency, dayCount (THIRTY_360 | ACTUAL_365 | ACTUAL_360), compounding (MONTHLY | EXACT_DAYS), balanceBasis (LEDGER | TERMS), openingBalance, openingBalanceDate, `amortizing {repaymentType (LEVEL_PAYMENT | LEVEL_PRINCIPAL | INTEREST_ONLY | INTEREST_ONLY_THEN_LEVEL | BALLOON), paymentAmount, balloonAmount, escrowPerPayment, interestOnlyMonths}`, `revolving {creditLimit, interestPaymentFrequency, unusedFeeRate, renewalDate, plannedMovements[{kind DRAW|REPAYMENT, date, amount, note}]}`, `fees[{kind, name, schedule, amount, rate, date}]`.
+
+#### `previewDebtTerms(companyId?, facilityId, versionId, balanceBasis?)`
+Schedule, checks (OK | WARNING | FAILED), duplicate candidates, derived payment/maturity/payments left, ledger balance and `previewToken`. Nothing is saved. **Show the summary and every non-OK check to the user before confirming.**
+
+#### `confirmDebtTerms(companyId?, facilityId, versionId, previewToken, balanceBasis?, duplicates?)`
+Confirm the draft — **changes the forecast**. Requires the latest `previewToken` (409 if anything changed: preview again). `duplicates`: `[{type, id, replace}]` per duplicate candidate. Failed checks are never overridden.
+
+### Lifecycle
+
+#### `updateDebtTerms(companyId?, facilityId, changeKind, effectiveDate?, terms)`
+New DRAFT version on a confirmed loan. `changeKind`: FIX_MISTAKE (recalculate from start) | SOMETHING_CHANGED (from `effectiveDate`, required). Then preview + confirm.
+
+#### `recordDebtEvent(companyId?, facilityId, eventType, eventDate, amount, note?)`
+EXTRA_PAYMENT | DRAW | REPAYMENT | PLANNED_DRAW | PLANNED_REPAYMENT. Draws/repayments are for lines of credit. **Changes the forecast** in every scenario — for a what-if use `addDebtScenarioMovement`.
+
+#### `markDebtFacilityPaidOff(companyId?, facilityId)` · `deleteDebtFacility(companyId?, facilityId)` · `restoreDebtFacility(companyId?, facilityId)`
+All **change the forecast**. Delete is soft (restorable for 30 days). Confirm with the user first.
+
+### Forecast
+
+#### `setDebtForecastInclusion(companyId?, scope?, facilityId?, scenarioId?, include?, allScenarios?, includeEscrow?, includeFees?, replaceDecisions?, followCompanyDefault?)`
+`scope=LOAN` (default): one loan in one scenario (default: active) or `allScenarios`. `scope=SCENARIO`: the scenario's "Include debt in forecast" switch (`include`, or `followCompanyDefault=true` to clear the override).
+
+#### `listDebtDuplicateCandidates(companyId?, facilityId)`
+Projections / recurring transactions that look like this loan's repayment (would double-count).
+
+#### `setDebtPaymentOverride(companyId?, facilityId, scenarioId?, dueDate, component, active?, date?, amount?, remove?)`
+Move, resize or skip one payment component (PRINCIPAL | INTEREST | ESCROW | FEE) in one scenario. `remove=true` deletes the override.
+
+### What-if (non-base scenario required)
+
+#### `getDebtWhatIf(companyId?, scenarioId, months?)`
+Scenario movements, what-if loans, KPIs base vs scenario, cash to/from lenders by month.
+
+#### `addDebtScenarioMovement(companyId?, facilityId, scenarioId, kind, date, amount, note?)`
+DRAW | REPAYMENT | EXTRA_PAYMENT on a real loan in that scenario only. Returns rule checks and interest effect.
+
+#### `updateDebtScenarioMovement(companyId?, facilityId, movementId, scenarioId, kind?, date?, amount?, note?)` · `deleteDebtScenarioMovement(companyId?, facilityId, movementId, scenarioId)`
+
+#### `copyDebtFacilityToScenario(companyId?, facilityId, scenarioId)`
+Copy a real loan into the scenario as a what-if (the original is excluded there) — then change the copy's terms.
+
+#### `promoteDebtWhatIf(companyId?, facilityId, userConfirmed)`
+Make a what-if loan real in every scenario. **No undo.** `userConfirmed=true` only after the user's explicit yes.
+
+### Agreements
+
+#### `uploadDebtAgreement(companyId?, attachmentId, facilityId?, docKind?)`
+Store a PDF attached in chat (by its Attachment ID). Stored as PENDING_CONSENT; returns `appLink` to the consent step. **Only a person can consent, in the app.**
+
+#### `startDebtTermsReading(companyId?, facilityId, documentIds?)`
+AI reading of consented (READY) documents; returns a run. If documents still wait for consent, returns the consent `appLink` instead.
+
+#### `getDebtTermsReading(companyId?, runId)`
+Run status (QUEUED | RUNNING | DONE | FAILED | CANCELLED), values read (page, sentence, confidence, check) and, when DONE, `termsVersionId` (the draft to preview).
+
+#### `withdrawDebtConsent(companyId?, facilityId)`
+Deletes the facility's documents, runs and extracted values; confirmed terms stay. Confirm with the user first.
+
+### Settings
+
+#### `getDebtSettings(companyId?)` · `updateDebtSettings(companyId?, changes)`
+`changes` is a patch by field name (e.g. `{"includeInForecast": true, "snoozeDays": 30}`). Changing `includeInForecast` changes the forecast of every scenario without its own override.
+
+#### `dismissDebtFlag(companyId?, flagId)`
+
+---
+
 ## Categories & Accounts
 
 ### `listCashFlowCategories(companyId, type?, includeDisabled?)`

@@ -1,6 +1,6 @@
 ---
 name: cashflowfrog
-description: Track, analyze, plan, and report on business cash flow using Cash Flow Frog, connected to Xero or QuickBooks Online. Use this skill for current cash position and runway, cash flow forecasts and projections, accounts receivable (invoices, estimates, sales orders), accounts payable (bills, purchase orders), what-if scenario modeling, budget vs actual variance analysis, category and account mapping, PDF report generation, and custom data exports. Requires an active Cash Flow Frog account with a connected accounting integration.
+description: Track, analyze, plan, and report on business cash flow using Cash Flow Frog, connected to Xero or QuickBooks Online. Use this skill for current cash position and runway, cash flow forecasts and projections, accounts receivable (invoices, estimates, sales orders), accounts payable (bills, purchase orders), debt (loans and lines of credit: terms, schedules, agreements, what-if borrowing and repayment), what-if scenario modeling, budget vs actual variance analysis, category and account mapping, PDF report generation, and custom data exports. Requires an active Cash Flow Frog account with a connected accounting integration.
 ---
 
 # Cash Flow Frog
@@ -128,6 +128,36 @@ If the user has multiple companies, ask which one before proceeding. Never assum
 
 ---
 
+### Debt (Loans & Lines of Credit)
+
+**Trigger phrases:** "loan", "line of credit", "LOC", "mortgage", "debt", "interest", "repayment schedule", "loan agreement", "refinance", "what if we borrow", "pay down the loan"
+
+**Read:**
+- `getDebtSummary` — start here: total debt, undrawn credit, debt service (90 days / 12 months), weighted rate, next maturity, and how many found accounts await review.
+- `listDebtFacilities` / `getDebtFacility` — loans with balance, rate, next payment, state and forecast inclusion. Pass `scenarioId` to also see that scenario's what-if loans.
+- `getDebtSchedule` — payment-by-payment schedule (principal, interest, escrow, fees, closing balance, status).
+- `getDebtPaymentHistory` — detected and recorded payments, draws and repayments, plus ledger activity and month-end balances.
+- `listDebtFlags` (then `dismissDebtFlag` when the user says so), `listDebtTermsVersions`, `getDebtSettings`.
+
+**Set up a loan:** found account (`listDebtSuggestions` → `confirmDebtSuggestion` / `confirmDebtSuggestionGroup`) or by hand (`createDebtFacility`), then terms: `draftDebtTerms` → `previewDebtTerms` → show the user → `confirmDebtTerms`. Or read the agreement: `uploadDebtAgreement` → the user consents in the app → `startDebtTermsReading` → `getDebtTermsReading` → preview → confirm. See `references/workflows.md`.
+
+**Change a loan:** `updateDebtTerms` (FIX_MISTAKE or SOMETHING_CHANGED, then preview + confirm), `recordDebtEvent` (extra payment, draw, repayment, planned draw/repayment), `markDebtFacilityPaidOff`, `deleteDebtFacility` / `restoreDebtFacility` (30 days).
+
+**Forecast:** `setDebtForecastInclusion` (one loan, or `scope=SCENARIO` for all debt in a scenario), `listDebtDuplicateCandidates` (projections that double-count the repayment), `setDebtPaymentOverride` (move, resize or skip one payment in one scenario).
+
+**What-if (non-base scenario only):** `getDebtWhatIf`, `addDebtScenarioMovement` / `updateDebtScenarioMovement` / `deleteDebtScenarioMovement`, `createDebtFacility(scenarioId)` for a new what-if loan, `copyDebtFacilityToScenario` to model new terms, `promoteDebtWhatIf` to make a what-if loan real.
+
+**Debt guardrails — always:**
+- **Consent is given by a person in the app, never by you.** Agreements wait as PENDING_CONSENT; give the user the returned `appLink` and wait.
+- **`confirmDebtTerms` needs the `previewToken` from `previewDebtTerms`**, and you must first show the user the preview summary (payment, maturity, balance) and every check that is not OK, plus duplicate candidates.
+- **Failed checks are reported, never overridden.** If the server refuses, say why; fix the draft or let the user decide.
+- **Say when the forecast changes.** Every result has a `message` and `forecastChanged` — relay them.
+- **What-if tools need a non-base `scenarioId`; always name the scenario** (`scenarioName` in the result).
+- **`promoteDebtWhatIf` needs the user's explicit yes** — the loan then appears in every scenario, including the base, and there is no undo.
+- Rates are yearly fractions (7.1% = 0.071). Never invent terms; ask for missing values.
+
+---
+
 ### Category & Account Setup
 
 **Trigger phrases:** "set up categories", "account mapping", "account type", "why is X in the wrong bucket", "unmapped accounts"
@@ -205,8 +235,9 @@ After answering a question, always offer the most natural next step. These are t
 5. **Do not call `deleteProjection` on `recurringTemplate: true` projections** — those are managed in the accounting software, not Cash Flow Frog.
 6. **`updateProjection` replaces all fields** — always call `getProjection` first, then modify and send the full object.
 7. **Reporting gaps:** When the user requests something genuinely impossible with available tools, explain the limitation clearly.
+8. **Debt:** never consent to read an agreement, never confirm terms without showing the preview and its checks, never override failed checks, and never promote a what-if loan without the user's explicit yes.
 
 ## Tool Reference
 
 See [`references/tools.md`](references/tools.md) for the complete tool catalog with parameters.
-See [`references/workflows.md`](references/workflows.md) for multi-step workflow recipes (bulkCreateProjections, custom report export, new scenario setup).
+See [`references/workflows.md`](references/workflows.md) for multi-step workflow recipes (bulkCreateProjections, custom report export, new scenario setup, debt: loan setup, reading an agreement, what-if borrowing/repayment).

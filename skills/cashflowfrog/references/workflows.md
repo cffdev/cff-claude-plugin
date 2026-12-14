@@ -142,6 +142,57 @@ Use when a user wants to delay payments to protect cash.
 
 ---
 
+## Debt: Set Up a Loan from a Found Account
+
+Use when `getDebtSummary` shows open suggestions, or the user says "add my loan".
+
+1. `listDebtSuggestions` → show each found account (name, balance, detected type).
+   - Several suggestions with the same `groupKey` are parts of one loan → `confirmDebtSuggestionGroup(groupKey, name?, facilityType?)`.
+   - One account → `confirmDebtSuggestion(suggestionId)`.
+   - "That's not a loan" → `rejectDebtSuggestion`; "not now" → `snoozeDebtSuggestion`.
+   - Result: a facility in state NEEDS_TERMS. The forecast is not changed yet.
+2. Get the terms. Ask the user for what you don't have (amount, start date, rate, payment frequency, maturity or number of payments, repayment type). If they have the agreement, use the next flow instead.
+3. `draftDebtTerms(facilityId, terms)` → note the draft `id`. Rates are fractions (6.5% = 0.065).
+4. `previewDebtTerms(facilityId, versionId)` → show the user: derived payment, maturity, payments left, ledger balance, the first few schedule lines, **every check that is not OK**, and any duplicate candidates.
+   - FAILED checks are never overridden: correct the draft with `draftDebtTerms(facilityId, versionId, fullTerms)` and preview again, or let the user decide what to change.
+   - For each duplicate candidate ask: should the loan replace this projection (so the repayment isn't counted twice)?
+5. Only after the user says to confirm: `confirmDebtTerms(facilityId, versionId, previewToken, balanceBasis?, duplicates)`. If it returns a 409, something changed — preview again and re-show.
+6. Tell the user the forecast has changed; offer `getCashPosition` to show the effect, and `setDebtForecastInclusion` if they want it out of some scenario.
+
+---
+
+## Debt: Read My Loan Agreement
+
+Use when the user wants the terms taken from their agreement PDF.
+
+1. Make sure the loan exists: `listDebtFacilities`, or create it (`confirmDebtSuggestion` / `createDebtFacility`).
+2. If the user attached the PDF in this chat and it has an Attachment ID: `uploadDebtAgreement(attachmentId, facilityId)`. Otherwise give them the facility link (`/debt/facilities/{id}/terms` in the app) to upload it there.
+3. **Consent:** the document is stored as PENDING_CONSENT. Give the user the returned `appLink` and ask them to open it and tick the consent box. **You can never consent for them** — wait until they say it's done.
+4. `startDebtTermsReading(facilityId)` → if it returns an `appLink` instead of a run, consent is still missing; repeat step 3.
+5. Poll `getDebtTermsReading(runId)` until DONE or FAILED.
+   - FAILED: explain `failureReason` (UNREADABLE, PASSWORD_PROTECTED, NOT_A_LOAN_AGREEMENT…) and offer to enter the terms by hand.
+   - DONE: show the values read, especially those marked PLEASE_CHECK or FAILED, with their page and source sentence.
+6. `previewDebtTerms(facilityId, termsVersionId)` → show summary and non-OK checks → on the user's yes, `confirmDebtTerms` with the `previewToken` (same as steps 4–6 of the previous flow).
+7. If the user later wants the documents gone: `withdrawDebtConsent(facilityId)` (confirmed terms stay).
+
+---
+
+## Debt: What If We Borrow or Repay (Scenario)
+
+What-if debt lives only in a **non-base** scenario; the base forecast is never touched until a what-if loan is promoted.
+
+1. `listScenarios` → pick the scenario with the user, or `createScenario` ("Borrow 200k for equipment"). Always use and name that scenario.
+2. Model the change:
+   - **Draw or repay an existing line of credit / prepay a loan** → `addDebtScenarioMovement(facilityId, scenarioId, kind: DRAW | REPAYMENT | EXTRA_PAYMENT, date, amount)`. Report any rule check that is not OK (e.g. over the credit limit) and the interest effect.
+   - **Take a new loan** → `createDebtFacility(name, facilityType, scenarioId)` → `draftDebtTerms` → `previewDebtTerms` → show → `confirmDebtTerms`.
+   - **Refinance / change terms of an existing loan** → `copyDebtFacilityToScenario(facilityId, scenarioId)` → `updateDebtTerms(copyId, SOMETHING_CHANGED, effectiveDate, newTerms)` (or `draftDebtTerms` on the copy) → preview → show → confirm.
+   - **Move or skip one payment** → `setDebtPaymentOverride(facilityId, scenarioId, dueDate, component, …)`.
+3. `getDebtWhatIf(scenarioId)` → present KPIs base vs scenario and cash to/from lenders by month, naming the scenario. Optionally `compareScenariosForPeriod([baseId, scenarioId])` for the full cash picture.
+4. Adjust with `updateDebtScenarioMovement` / `deleteDebtScenarioMovement`.
+5. **Making it real:** `promoteDebtWhatIf` moves a what-if loan into every scenario, including the base, with **no undo**. First tell the user exactly that, get an explicit yes, then call with `userConfirmed=true`. (Scenario movements on real loans are not promoted — record real events with `recordDebtEvent` once they happen.)
+
+---
+
 ## Onboarding Check (First Session)
 
 Two distinct failure modes — handle them differently.
