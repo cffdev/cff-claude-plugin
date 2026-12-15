@@ -156,8 +156,22 @@ Use when `getDebtSummary` shows open suggestions, or the user says "add my loan"
 4. `previewDebtTerms(facilityId, versionId)` → show the user: derived payment, maturity, payments left, ledger balance, the first few schedule lines, **every check that is not OK**, and any duplicate candidates.
    - FAILED checks are never overridden: correct the draft with `draftDebtTerms(facilityId, versionId, fullTerms)` and preview again, or let the user decide what to change.
    - For each duplicate candidate ask: should the loan replace this projection (so the repayment isn't counted twice)?
+   - When the books don't match the terms, the preview offers two balances (`balanceBasis` LEDGER or TERMS). If `unrecordedBeforeBooks` is present, tell the user which payments the books don't show (count, dates, amount): starting from the books leaves them out of the schedule; if they were paid, the user records them in the books and confirms on TERMS.
 5. Only after the user says to confirm: `confirmDebtTerms(facilityId, versionId, previewToken, balanceBasis?, duplicates)`. If it returns a 409, something changed — preview again and re-show.
 6. Tell the user the forecast has changed; offer `getCashPosition` to show the effect, and `setDebtForecastInclusion` if they want it out of some scenario.
+
+## Debt: Business Entities (Sage Intacct)
+
+Use when `listBusinessEntities` returns entities (otherwise never pass `businessEntityId`).
+
+1. Ask whether the user means one entity or the whole company (the top level) when it isn't clear, and say which one your answers are about.
+2. Top level: leave `businessEntityId` out. Loans of the entities included in the top level come back, each with `businessEntityId` and `businessEntityName`; summary totals are in the company currency.
+3. One entity: pass its `businessEntityId` to every Debt tool. Amounts are in that entity's currency.
+4. A new loan at the top level (`createDebtFacility`) needs `businessEntityId`: the entity it belongs to. Ask the user which one.
+5. A tool refused with "in another business entity": the loan belongs to the entity named in the message. Find its id with `listBusinessEntities` and call the tool again with it.
+6. App links (`appLink`) open the app in the entity the tool was called in.
+
+---
 
 ---
 

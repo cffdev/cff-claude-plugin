@@ -139,6 +139,8 @@ If the user has multiple companies, ask which one before proceeding. Never assum
 - `getDebtPaymentHistory` — detected and recorded payments, draws and repayments, plus ledger activity and month-end balances.
 - `listDebtFlags` (then `dismissDebtFlag` when the user says so), `listDebtTermsVersions`, `getDebtSettings`.
 
+**Business entities (Sage Intacct multi-entity):** `listBusinessEntities` lists them (empty for other companies). Every Debt tool takes an optional `businessEntityId`: omitted, it works at the top level (loans of the top-level entities, each named by `businessEntityName`); given, only that entity's loans, in its currency. A new loan needs its entity at the top level. If a tool says a loan belongs to another entity, call it again with that entity's id.
+
 **Set up a loan:** found account (`listDebtSuggestions` → `confirmDebtSuggestion` / `confirmDebtSuggestionGroup`) or by hand (`createDebtFacility`), then terms: `draftDebtTerms` → `previewDebtTerms` → show the user → `confirmDebtTerms`. Or read the agreement: `uploadDebtAgreement` → the user consents in the app → `startDebtTermsReading` → `getDebtTermsReading` → preview → confirm. See `references/workflows.md`.
 
 **Change a loan:** `updateDebtTerms` (FIX_MISTAKE or SOMETHING_CHANGED, then preview + confirm), `recordDebtEvent` (extra payment, draw, repayment, planned draw/repayment), `markDebtFacilityPaidOff`, `deleteDebtFacility` / `restoreDebtFacility` (30 days).
@@ -155,6 +157,8 @@ If the user has multiple companies, ask which one before proceeding. Never assum
 - **What-if tools need a non-base `scenarioId`; always name the scenario** (`scenarioName` in the result).
 - **`promoteDebtWhatIf` needs the user's explicit yes** — the loan then appears in every scenario, including the base, and there is no undo.
 - Rates are yearly fractions (7.1% = 0.071). Never invent terms; ask for missing values.
+- **In a company with business entities, say which entity** you are looking at (or that it is the top level), and never add amounts of different entities' currencies yourself.
+
 
 ---
 

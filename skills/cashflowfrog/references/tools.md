@@ -234,9 +234,12 @@ Create up to 500 projections. Follows a 6-step workflow — see `workflows.md`. 
 
 ## Debt (Loans & Lines of Credit)
 
-All debt tools take an optional `companyId` (default company when omitted). Tools that change something return `{message, forecastChanged, scenarioId, scenarioName, appLink, data}` — relay `message`, and say so when `forecastChanged` is true. Rates are yearly fractions (0.071 = 7.1%). Facility types: TERM_LOAN | EQUIPMENT_NOTE | MORTGAGE | FINANCE_LEASE | SHAREHOLDER_LOAN | LINE_OF_CREDIT.
+All debt tools take an optional `companyId` (default company when omitted). Every Debt tool also takes an optional `businessEntityId` (left out of the signatures below): Sage Intacct companies with business entities only. Omitted, tools work at the **top level**: the loans of the entities included in the top level, each with `businessEntityId` and `businessEntityName`, totals in the company currency. Given, they see and change only that entity's loans, in its currency. A loan belongs to one entity; a loan outside the top level, or a change to a loan in its own entity, needs that entity. An unknown id is refused with the valid ones. Leave it out for other companies. Tools that change something return `{message, forecastChanged, scenarioId, scenarioName, appLink, data}` — relay `message`, and say so when `forecastChanged` is true. Rates are yearly fractions (0.071 = 7.1%). Facility types: TERM_LOAN | EQUIPMENT_NOTE | MORTGAGE | FINANCE_LEASE | SHAREHOLDER_LOAN | LINE_OF_CREDIT.
 
 ### Read
+
+#### `listBusinessEntities(companyId?)`
+The company's business entities: `businessEntityId`, `name`, `currencyCode`, `includeInTopLevel`. Empty for companies without entities (QuickBooks, Xero, single-entity Sage): then never pass `businessEntityId`.
 
 #### `getDebtSummary(companyId?)`
 Total debt, undrawn credit, debt service (principal/interest) in 90 days and 12 months, weighted rate, next maturity, debt service by month, balance trend, detection status. Real facilities only.
@@ -273,7 +276,7 @@ Not debt / ask again after the company's snooze days.
 ### Setup
 
 #### `createDebtFacility(companyId?, name, facilityType, lenderName?, currencyCode?, scenarioId?, accounts?, principalCategoryId?, interestCategoryId?, feesCategoryId?)`
-Create a facility by hand. `accounts`: `[{accountApiId, role}]`, role PRINCIPAL_CURRENT | PRINCIPAL_LONG_TERM | ACCRUED_INTEREST | CONTRA | OTHER. With a non-base `scenarioId` it is a **what-if** loan in that scenario only.
+Create a facility by hand. `accounts`: `[{accountApiId, role}]`, role PRINCIPAL_CURRENT | PRINCIPAL_LONG_TERM | ACCRUED_INTEREST | CONTRA | OTHER. With a non-base `scenarioId` it is a **what-if** loan in that scenario only. In a company with business entities, pass `businessEntityId`: the entity the loan belongs to (required at the top level; the loan takes its currency). Ask the user which entity when it isn't clear.
 
 #### `draftDebtTerms(companyId?, facilityId, versionId?, terms, effectiveDate?)`
 No `versionId`: create the INITIAL draft. With `versionId`: replace that draft's terms **whole** (omitted fields are cleared). `terms` fields: currencyCode, originalAmount, startDate, firstPaymentDate, maturityDate, paymentsLeft, paymentFrequency (WEEKLY | BIWEEKLY | MONTHLY | QUARTERLY | YEARLY), rateType (FIXED | VARIABLE), interestRate, referenceRateName/Value/AsOf, margin, rateFloor, rateCap, rateResetFrequency, dayCount (THIRTY_360 | ACTUAL_365 | ACTUAL_360), compounding (MONTHLY | EXACT_DAYS), balanceBasis (LEDGER | TERMS), openingBalance, openingBalanceDate, `amortizing {repaymentType (LEVEL_PAYMENT | LEVEL_PRINCIPAL | INTEREST_ONLY | INTEREST_ONLY_THEN_LEVEL | BALLOON), paymentAmount, balloonAmount, escrowPerPayment, interestOnlyMonths}`, `revolving {creditLimit, interestPaymentFrequency, unusedFeeRate, renewalDate, plannedMovements[{kind DRAW|REPAYMENT, date, amount, note}]}`, `fees[{kind, name, schedule, amount, rate, date}]`.
