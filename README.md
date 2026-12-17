@@ -57,6 +57,15 @@ Claude handles multi-step workflows automatically and will ask for clarification
 - **Scenarios:** Every forecast runs against a scenario. Your main scenario is the one marked as active. New scenarios let you model changes without affecting your base forecast.
 - **Changes:** Claude asks before deleting anything or making a change that can't be undone.
 
+## AI Models Used by Cash Flow Frog
+
+Two features pass your request to a second AI model, run by Cash Flow Frog, which writes part of the result:
+
+- **Custom report exports:** your saved report layout and the report's cash flow data go to the model, which builds the spreadsheet.
+- **Reading loan agreements:** a loan agreement you upload in the Cash Flow Frog app goes to the model, which reads the loan terms from it. Agreements are processed in US regions. Nothing is read until you consent in the app.
+
+That model is Anthropic's Claude, run by Cash Flow Frog in its own AWS account through Amazon Bedrock. Every other tool returns data from Cash Flow Frog directly, with no second model involved.
+
 ## Privacy
 
 Cash Flow Frog receives only the inputs of the tools Claude calls, such as a date range or a scenario name. The plugin does not send your conversation, its history, or a summary of it to Cash Flow Frog. See the [privacy policy](https://cashflowfrog.com/privacy-policy).
