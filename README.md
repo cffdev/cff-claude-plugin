@@ -26,6 +26,11 @@ Connect Claude to [Cash Flow Frog](https://cashflowfrog.com) for intelligent cas
 - Add one-off or recurring income and expense projections
 - Compare up to 5 scenarios side by side over any period
 
+**Debt**
+- See all loans and lines of credit with balances, rates, payment schedules, and upcoming maturities
+- Review and confirm loan terms found in your books, or read them from a loan agreement you upload in the Cash Flow Frog app
+- Model what-if borrowing, extra payments, and draws in a scenario before making them real
+
 **Analysis & Reporting**
 - Break down cash flow by category, customer/vendor, project, department, or class
 - Compare actuals vs. planned amounts by category (budget vs. actual)
@@ -47,10 +52,15 @@ Claude handles multi-step workflows automatically and will ask for clarification
 
 ## Notes
 
-- **Data freshness:** Data is synced from your connected accounting software. If your forecast looks stale, ask Claude to check your integration status or trigger a sync.
+- **Data freshness:** Data is synced from your connected accounting software. If your forecast looks stale, ask Claude to check your accounting connection; it will give you a link to reconnect if needed.
 - **Account categories:** Cash flow categories ("Account Types") control how accounts are grouped in reports. Ask Claude to review or update your account mappings if categories look incorrect.
 - **Scenarios:** Every forecast runs against a scenario. Your main scenario is the one marked as active. New scenarios let you model changes without affecting your base forecast.
+- **Changes:** Claude asks before deleting anything or making a change that can't be undone.
 
-## Keeping This Plugin Up to Date
+## Privacy
 
-The tool reference at `skills/cashflowfrog/references/tools.md` should be updated whenever new tools are added to the MCP server. The skill strategy in `skills/cashflowfrog/SKILL.md` should be updated when new workflow patterns emerge or user journeys change.
+Cash Flow Frog receives only the inputs of the tools Claude calls, such as a date range or a scenario name. The plugin does not send your conversation, its history, or a summary of it to Cash Flow Frog. See the [privacy policy](https://cashflowfrog.com/privacy-policy).
+
+## Support
+
+[help.cashflowfrog.com](https://help.cashflowfrog.com)

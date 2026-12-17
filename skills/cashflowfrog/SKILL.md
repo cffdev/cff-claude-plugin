@@ -1,6 +1,6 @@
 ---
 name: cashflowfrog
-description: Track, analyze, plan, and report on business cash flow using Cash Flow Frog, connected to Xero or QuickBooks Online. Use this skill for current cash position and runway, cash flow forecasts and projections, accounts receivable (invoices, estimates, sales orders), accounts payable (bills, purchase orders), debt (loans and lines of credit: terms, schedules, agreements, what-if borrowing and repayment), what-if scenario modeling, budget vs actual variance analysis, category and account mapping, PDF report generation, and custom data exports. Requires an active Cash Flow Frog account with a connected accounting integration.
+description: "Track, analyze, plan, and report on business cash flow using Cash Flow Frog, connected to the company's accounting software. Use this skill for current cash position and runway, cash flow forecasts and projections, accounts receivable (invoices, estimates, sales orders), accounts payable (bills, purchase orders), debt (loans and lines of credit, with their terms, schedules, agreements, what-if borrowing and repayment), what-if scenario modeling, budget vs actual variance analysis, category and account mapping, PDF report generation, and custom data exports. Requires an active Cash Flow Frog account with a connected accounting integration."
 ---
 
 # Cash Flow Frog

@@ -1,13 +1,14 @@
 {
   "name": "cashflowfrog",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "displayName": "Cash Flow Frog",
-  "description": "AI-powered cash flow analysis",
+  "description": "Cash flow forecasts, AR/AP, debt and scenario planning from your live accounting data",
   "author": {
     "name": "Cash Flow Frog",
     "url": "https://cashflowfrog.com"
   },
   "homepage": "https://cashflowfrog.com",
+  "repository": "https://github.com/cffdev/cff-claude-plugin",
   "documentationUrl": "https://help.cashflowfrog.com",
   "supportUrl": "https://help.cashflowfrog.com",
   "privacyPolicyUrl": "https://cashflowfrog.com/privacy-policy",
