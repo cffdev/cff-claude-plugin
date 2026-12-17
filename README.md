@@ -2,6 +2,8 @@
 
 Connect Claude to [Cash Flow Frog](https://cashflowfrog.com) for intelligent cash flow analysis, AR/AP management, scenario planning, and financial reporting — grounded in live data from your connected accounting platform.
 
+Custom report exports, Excel report templates and loan-agreement reading use a second AI model: Anthropic's Claude, run by Cash Flow Frog on Amazon Bedrock (AWS). See [AI Models Used by Cash Flow Frog](#ai-models-used-by-cash-flow-frog).
+
 ## Prerequisites
 
 - An active Cash Flow Frog account ([sign up at accounts.cashflowfrog.com/signup](https://accounts.cashflowfrog.com/signup))
@@ -59,12 +61,13 @@ Claude handles multi-step workflows automatically and will ask for clarification
 
 ## AI Models Used by Cash Flow Frog
 
-Two features pass your request to a second AI model, run by Cash Flow Frog, which writes part of the result:
+Three features pass your request or file to a second AI model, which writes the result. That model is **Anthropic's Claude, run by Cash Flow Frog on Amazon Bedrock (Amazon Web Services)** in Cash Flow Frog's own AWS account.
 
-- **Custom report exports:** your saved report layout and the report's cash flow data go to the model, which builds the spreadsheet.
-- **Reading loan agreements:** a loan agreement you upload in the Cash Flow Frog app goes to the model, which reads the loan terms from it. Agreements are processed in US regions. Nothing is read until you consent in the app.
+- **Custom report exports:** your saved report layout and the report's cash flow data go to the model, which writes the Excel or CSV file you download.
+- **Excel report templates:** a template you attach to a custom report goes to the model, which reads its layout.
+- **Reading loan agreements:** a loan agreement you upload goes to the model, which reads the loan terms from it. Agreements are processed in US regions. Nothing is read until you consent in the Cash Flow Frog app.
 
-That model is Anthropic's Claude, run by Cash Flow Frog in its own AWS account through Amazon Bedrock. Every other tool returns data from Cash Flow Frog directly, with no second model involved.
+Every other tool returns data from Cash Flow Frog directly, with no second model involved.
 
 ## Privacy
 
