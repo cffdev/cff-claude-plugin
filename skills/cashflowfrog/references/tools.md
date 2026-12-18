@@ -7,7 +7,7 @@ Complete tool catalog. Grouped by domain. Each entry shows: tool name, what it d
 ## Company & Setup
 
 ### `listCompanies()`
-REQUIRED FIRST STEP in every session. Lists all companies the authenticated user has access to. Returns: `id` (use as `companyId` everywhere), `name`, `currencyCode`, `timezone`, `accountingSoftware` (XERO | QUICKBOOKS).
+REQUIRED FIRST STEP in every session. Lists all companies the authenticated user has access to. Returns: `id` (use as `companyId` everywhere), `name`, `currencyCode`, `timezone`, `accountingSoftware`, `subscribed`, `defaultCompany`, `defaultScenarioId`, and the integration's state: `connected`, `lastSyncTime` (last successful sync), `syncErrorMessage` (set when the last sync failed).
 
 ### `getOnboardingUrl()`
 Returns the appropriate URL for the authenticated user to set up or reconnect their accounting integration. No parameters — the server determines the correct URL from auth context and integration state. Returns:
@@ -15,10 +15,7 @@ Returns the appropriate URL for the authenticated user to set up or reconnect th
 - `action`: `"setup"` (no companies yet — redirects to add company) | `"reconnect"` (integration disconnected — redirects to reconnect flow with `?companyId=`) | `"connected"` (edge case; all integrations connected)
 - `message`: human-readable explanation to show alongside the link
 
-Call when `listCompanies` returns empty, or when `getIntegrationStatus` shows DISCONNECTED or ERROR. Do **not** call for PENDING status (user should wait, not reconnect).
-
-### `getIntegrationStatus(companyId)`
-Returns accounting software connection status: platform (XERO | QUICKBOOKS), status (CONNECTED | DISCONNECTED | ERROR | PENDING), last sync attempt, last successful sync, and any error message. Call when the user asks about data freshness or sync problems.
+Call when `listCompanies` returns empty, or when a company has `connected: false`.
 
 ### `syncCompanyData(companyId)`
 Triggers a full sync from the connected accounting software. Runs synchronously. If the daily manual sync limit is reached, `rateLimitExceeded: true` — inform the user and do not retry.

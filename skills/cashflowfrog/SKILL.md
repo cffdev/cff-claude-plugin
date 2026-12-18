@@ -18,8 +18,7 @@ If the user has multiple companies, ask which one before proceeding. Never assum
 
 > **Connection check:** Handle these states in order:
 > - **MCP connection fails entirely** (new user, no token): No tools are reachable. Tell the user: "It looks like you don't have a Cash Flow Frog account connected yet. Sign up at [accounts.cashflowfrog.com/signup](https://accounts.cashflowfrog.com/signup) to connect your Xero or QuickBooks account, then come back."
-> - **`getIntegrationStatus` shows PENDING**: The integration is being set up — tell the user it typically takes a few minutes and suggest they try again shortly. Do **not** call `getOnboardingUrl`.
-> - **`listCompanies` returns empty or `getIntegrationStatus` shows DISCONNECTED/ERROR**: Call `getOnboardingUrl()` — no parameters needed. Present the returned `url` as a clickable link with the `message` as context. After the user confirms they've completed the flow, call `listCompanies` again to verify.
+> - **`listCompanies` returns empty, or the company has `connected: false`**: Call `getOnboardingUrl()` — no parameters needed. Present the returned `url` as a clickable link with the `message` as context. After the user confirms they've completed the flow, call `listCompanies` again to verify.
 
 ---
 
@@ -36,7 +35,7 @@ If the user has multiple companies, ask which one before proceeding. Never assum
 - **Balance on a specific future date** → `getBankBalance(date)`.
 
 **Data staleness:** If the user asks why the forecast looks off or data seems old:
-1. `getIntegrationStatus` — check connection status and last sync timestamps.
+1. `listCompanies` — check the company's `connected`, `lastSyncTime` and `syncErrorMessage`.
 2. If stale and connected, offer to call `syncCompanyData` (respects daily sync limit; inform user if rate-limited).
 
 ---

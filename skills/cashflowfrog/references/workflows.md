@@ -222,8 +222,8 @@ Tell the user: "It looks like you don't have a Cash Flow Frog account connected 
 1. `listCompanies`:
    - Returns empty → call `getOnboardingUrl()` → present the returned setup URL.
    - Returns companies → continue to step 2.
-2. `getIntegrationStatus(companyId)`:
-   - CONNECTED but stale → offer to call `syncCompanyData(companyId)`.
-   - DISCONNECTED or ERROR → call `getOnboardingUrl()` → present the returned reconnect URL. Report the error message from `getIntegrationStatus` to help the user understand what went wrong.
+2. Check the company's integration fields from `listCompanies`:
+   - `connected: true` but `lastSyncTime` is old → offer to call `syncCompanyData(companyId)`.
+   - `connected: false` → call `getOnboardingUrl()` → present the returned reconnect URL. If `syncErrorMessage` is set, pass it on to help the user understand what went wrong.
 
 Note: `getOnboardingUrl` takes no parameters — the server determines the correct URL (setup or reconnect) from the authenticated user's context. Response fields: `url` (present as a link), `action` ("setup" | "reconnect" | "connected"), `message` (show alongside the link).
